@@ -40,3 +40,11 @@ El script de la campaña (`experimentos/aleatoriedad/campana_noche_20261128/bloq
 - **Filas esperadas.** `etapa2_cpu`, `etapa2_grilla`, `val_cpu` y `val_grilla`: 19.200 cada una. `etapa2_otros`: 52.800. `etapa2_presup_50k`, `etapa2_presup_1M` y `etapa2_cpu_15s`: 7.200 cada una. `etapa1_8metodos`: 336.480.
 - **Operación.** Arreglos de 5 instancias por tarea (2 en `etapa2_otros`), nodo `mn004` excluido, cierre por experimento que repara las instancias incompletas y consolida aunque alguna tarea falle. El empaquetado verifica filas, instancias y duplicados, conserva el registro de nodo de cada corrida y guarda SHA-256 de los originales.
 - **f1 y T por separado.** Se reportan para todos los A. En la construcción (grilla del 27-11), el mejor de 100 con cursos barajados baja f1 de 3,37 a 2,10 y T de 22,38 a 14,55: el 86 % de la ganancia está en T, que es lo que la mejora por intercambios también corrige.
+
+## Decisión de calibración (registrada el 28-11-2026, antes de abrir `val_cpu` y `val_grilla`)
+Análisis: `resultados_aleatoriedad/20261128_campana_noche/analisis/protocolo.py`, fijado en el commit `6a9f133` antes de abrir los resultados.
+
+- **Contraste principal (A = 10 vs A = 1, 5 s de CPU):** diferencia media de FO −0,008 (IC 95 % −0,055 a +0,039), Wilcoxon p = 0,87; 18 instancias empeoran más de 1 unidad; con L = 36 la FO sube (7,92 → 8,02). No cumple los criterios 1, 2 ni 4.
+- Con 5 s de CPU, A = 2, 4 y 6 mejoran poco pero de forma significativa (−0,06 a −0,07; Holm p = 0,033); A ≥ 20 empeora porque la construcción le quita tiempo a la mejora. Con 250.000 intentos todos los A mejoran (hasta −0,19 con A = 100). Ningún A cumple los cuatro criterios en ningún presupuesto: todos fallan el criterio 2.
+- **Configuración congelada: A = 1 (constructivo determinista + mejora).** No se adopta el multi-arranque de construcción.
+- **Validación pre-especificada:** (i) principal: A = 10 vs A = 1 con 5 s de CPU (regla 7 del script); (ii) secundaria y exploratoria: A = 4, el mejor A con 5 s en la calibración, vs A = 1, con 5 s y con 250.000 intentos. Se reporta tal como salga.
