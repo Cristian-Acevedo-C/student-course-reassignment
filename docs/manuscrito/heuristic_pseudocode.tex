@@ -1,0 +1,361 @@
+% =====================================================================
+%  Student reassignment -- heuristic pseudocode, AS PASTED IN OVERLEAF
+%  Project: Student Course Reassignment with Social and Educational
+%  Constraints -- file Operations-Research-template-with-ECompanion_v3.tex
+%  Pegado el 27-nov-2026 (22:10 aprox., hora de Chile).
+%
+%  Este archivo es copia exacta de lo que quedo en Overleaf:
+%    BLOQUE 1 -> preambulo, justo antes de \begin{document}
+%    BLOQUE 2 -> bajo \subsection{Greedy Constructive algorithm}
+%    BLOQUE 3 -> bajo \subsection{Greedy Randomized Constructive algorithm}
+%  No se borro ni modifico nada de lo que ya estaba en el borrador.
+% =====================================================================
+
+
+% ======================= BLOQUE 1: PREAMBULO =========================
+% --- Heuristic pseudocode (Section 4): packages and shorthands ---
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algnewcommand\algorithmicto{\textbf{to}}
+\algnewcommand{\LineIf}[2]{\State\algorithmicif\ #1\ \algorithmicthen\ #2}
+\newcommand{\chg}{\hfill\ensuremath{\blacktriangleleft}}
+\newcommand{\Cand}{\textsc{Candidate}}
+\newcommand{\Cess}{\textsc{Cession}}
+\newcommand{\Construct}{\textsc{Construct}}
+\newcommand{\RConstruct}{\textsc{RandomizedConstruct}}
+\newcommand{\Improve}{\textsc{Improve}}
+\newcommand{\FAIL}{\textsc{fail}}
+\newcommand{\lbB}{\underline{B}}
+% --- end of heuristic pseudocode preamble ---
+
+
+% ============ BLOQUE 2: 4.1 Greedy Constructive algorithm ============
+The heuristic builds a feasible assignment with a priority rule and then
+improves it by swaps. A solution is an assignment vector
+$\pi=(\pi(i):i\in\Sset)$ with $\pi(i)\in\Cset$, which encodes $x_{ic}=1$
+exactly when $\pi(i)=c$; during construction, $\pi(i)=\varnothing$ marks a
+student who is not yet assigned. Every assignment is evaluated on the F1
+objective value
+$J_1(\pi)=\lambda_0\bigl(n-\sum_{i\in\Sset} q_i(\pi)\bigr)+\lambda_1 B(\pi)$
+of Section~\ref{sec:f2}, where $q_i$ and $B$ are the coverage indicator and the
+largest dispersion of~\eqref{eq:canonical-balance}. Construction proceeds in
+rounds. In each round, every target class receives at most one student: the
+class takes the best candidate among the students still unassigned, where
+\emph{candidate} means that the insertion violates neither
+capacity~\eqref{eq:capacity}, nor the separations~\eqref{eq:separation}, nor the
+gender-count bounds~\eqref{eq:gender}--\eqref{eq:f1-gender-reverse}, nor the
+minimum origin counts~\eqref{eq:origin}, and \emph{best} is decided by a
+lexicographic rule that prefers, in this order, the student most demanded by the
+uncovered students already in the class, the student with the most of their own
+nominated peers in the class, the student who best completes the categorical
+profile of the class, and the student with the most nominations overall. Rounds
+repeat until every student is assigned.
+
+Two features deserve emphasis. First, the queue is scanned in full for each
+class, so a class never takes a student it cannot take; deciding whether a
+partial assignment can be completed to a feasible one is itself NP-complete
+(Section~\ref{sec:complexity}), so the predicate $\Cand$ uses necessary
+conditions and the final assignment is verified before it is returned. Second,
+a round may assign no one: every pending student may be blocked in every class
+that still has a free seat. Instead of forcing an assignment and repairing it,
+the construction then looks for a \emph{seat cession}: an unassigned student
+takes the place of a seated one, who in turn moves to another class, and both
+moves preserve feasibility. If no such cession exists, the construction reports
+failure and the caller restarts it. On the benchmark of
+Section~\ref{subsec:benchmark-protocol}, a blocked round occurs on average
+$1.12$ times per run and the cession always resolves it, so all $480$ instances
+are solved on the first start.
+
+\begin{algorithm}[htbp]
+\caption{Deterministic construction}
+\label{alg:construct}
+\begin{algorithmic}[1]
+\Require instance; tie-breaking order $\rho$ of $\Sset$
+\Ensure complete feasible assignment $\pi$, or \FAIL
+\State $\pi(i)\gets\varnothing$ for all $i\in\Sset$
+\State $Q\gets\Sset$ sorted by $\mathrm{pop}(i)$ descending; ties: more separations first, then $\rho$
+\While{some $i\in\Sset$ has $\pi(i)=\varnothing$}
+  \State $\mathit{progress}\gets\textbf{false}$
+  \For{each class $c\in\Cset$, in index order}\Comment{one round}
+    \LineIf{$|\Sset_c(\pi)|\ge U_c$}{\textbf{continue}}\Comment{class full}
+    \State $E\gets\{\,i\in Q:\Cand(i,c)\,\}$
+    \LineIf{$E=\varnothing$}{\textbf{continue}}\Comment{the class skips this round}
+    \State $i^{*}\gets\arg\max_{i\in E}\bigl(\mathrm{dem}(i,c),\ \mathrm{aff}(i,c),\ \mathrm{fit}(i,c),\ \mathrm{pop}(i)\bigr)$ lexicographically,
+    \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent} last tie-break: position in $Q$
+    \State $\pi(i^{*})\gets c$;\quad $Q\gets Q\setminus\{i^{*}\}$;\quad $\mathit{progress}\gets\textbf{true}$
+  \EndFor
+  \If{\textbf{not} $\mathit{progress}$}\Comment{blocked round: no one fits in any class}
+    \For{each $i\in Q$, in queue order}
+      \LineIf{a $\Cess(i)$ exists}{apply it; $Q\gets Q\setminus\{i\}$; $\mathit{progress}\gets\textbf{true}$; \textbf{break}}
+    \EndFor
+    \LineIf{\textbf{not} $\mathit{progress}$}{\Return \FAIL}
+  \EndIf
+\EndWhile
+\State \Return $\pi$
+\end{algorithmic}
+\end{algorithm}
+
+We write $\Sset_c(\pi)=\{i\in\Sset:\pi(i)=c\}$ for the students currently in
+class $c$, $n_g(c)=|\Sset_g\cap\Sset_c(\pi)|$ and
+$n_o(c)=|\Sset_o\cap\Sset_c(\pi)|$ for how many of them belong to gender group
+$g$ and to origin $o$, and $u_o$ for the number of students of origin $o$ still
+unassigned. With $[\,\cdot\,]$ equal to one when its argument holds and zero
+otherwise, the predicate $\Cand(i,c)$ holds when
+\begin{enumerate}
+\item[(a)] $\pi(i)=\varnothing$ and $|\Sset_c(\pi)|<U_c$ \hfill capacity~\eqref{eq:capacity};
+\item[(b)] no $j$ with $\{i,j\}\in\Dset$ belongs to $\Sset_c(\pi)$ \hfill separations~\eqref{eq:separation};
+\item[(c)] $n_g(c)+1-\min_{c'\in\Cset} n_g(c')\le\Delta_g$, with $g$ the gender group of $i$
+      \hfill conservative form of \eqref{eq:gender}--\eqref{eq:f1-gender-reverse};
+\item[(d)] $u_o-1\ \ge\ \sum_{c'\in\Cset}\max\bigl(0,\ \alpha_o-n_o(c')-[\,c'=c\,]\bigr)$, with $o$ the origin of $i$
+      \hfill necessary for~\eqref{eq:origin};
+\item[(e)] $U_c-|\Sset_c(\pi)|-1\ \ge\ \sum_{o'\in\Oset}\max\bigl(0,\ \alpha_{o'}-n_{o'}(c)-[\,o'=o\,]\bigr)$
+      \hfill necessary for~\eqref{eq:origin}.
+\end{enumerate}
+Conditions (d) and (e) are necessary but not sufficient, which is why the
+complete assignment is verified against~\eqref{eq:capacity}--\eqref{eq:origin}
+before it is returned. A cession exists for an unassigned student $i$ when there
+are a class $c$, a student $j\in\Sset_c(\pi)$ and a class $c'\ne c$ such that
+$\Cand(i,c)$ holds once $j$ leaves $c$, and $\Cand(j,c')$ holds once $i$
+occupies $c$; applying it sets $\pi(i)\gets c$ and $\pi(j)\gets c'$. Among
+several cessions, the one with the smallest partial objective is applied, with
+ties broken by the indices of $c$, $j$ and $c'$. The four priorities are
+$\mathrm{dem}(i,c)=|\{h\in\Sset_c(\pi): q_h(\pi)=0,\ i\in\Pset_h\}|$,
+$\mathrm{aff}(i,c)=|\Pset_i\cap\Sset_c(\pi)|$,
+$\mathrm{fit}(i,c)=\sum_{k\in\Kset}\bigl(|N-\mu|-|N+1-\mu|\bigr)$, where, for
+each criterion $k$, $N=N_{c,k,l}$ is the current count in $c$ of the level $l$
+of student $i$ and $\mu=\mu_{k,l}$ is its per-class average, and
+$\mathrm{pop}(i)=|\{h\in\Sset: i\in\Pset_h\}|$.
+
+\begin{algorithm}[htbp]
+\caption{Swap-based improvement}
+\label{alg:improve}
+\begin{algorithmic}[1]
+\Require feasible $\pi$; time limit $t_{\max}$; dispersion bound $\lbB$
+\Ensure feasible $\pi$ with $J_1$ no larger than on entry
+\State $p_{\mathrm{pair}}\gets 0.5$ if the class size $n/m$ is at most $18$, and $0$ otherwise
+\While{elapsed time $<t_{\max}$}
+  \LineIf{$\sum_{i\in\Sset} q_i(\pi)=n$ \textbf{and} $B(\pi)=\lbB$}{\Return $\pi$}\Comment{certified optimum}
+  \If{with probability $p_{\mathrm{pair}}$}\Comment{pair swap}
+    \State $i\gets$ uniform student; $c\gets\pi(i)$
+    \State $i'\gets$ uniform among the students linked to $i$ that are in $c$
+    \State $j\gets$ uniform among the students in the gender group of $i$; $c'\gets\pi(j)$
+    \State $j'\gets$ uniform in $\Sset_{c'}(\pi)$ within the gender group of $i'$, $j'\ne j$
+    \LineIf{$i'$ or $j'$ does not exist, or $c'=c$}{\textbf{continue}}
+    \State $\pi'\gets\pi$ with $i,i'$ in $c'$ and $j,j'$ in $c$
+  \Else\Comment{single swap}
+    \State $i\gets$ uniform student; $j\gets$ uniform among the students in the gender group of $i$
+    \LineIf{$\pi(i)=\pi(j)$}{\textbf{continue}}
+    \State $\pi'\gets\pi$ with $i$ and $j$ swapped
+  \EndIf
+  \LineIf{$\pi'$ violates a separation~\eqref{eq:separation} or a minimum origin count~\eqref{eq:origin}}{\textbf{continue}}
+  \LineIf{$J_1(\pi')\le J_1(\pi)$}{$\pi\gets\pi'$}\Comment{accepts improving and sideways moves}
+\EndWhile
+\State \Return $\pi$
+\end{algorithmic}
+\end{algorithm}
+
+Two students are \emph{linked} when either nominates the other. Because both
+swaps move students of the same gender group between classes and keep the size
+of every class, capacity and the gender-count
+bounds~\eqref{eq:gender}--\eqref{eq:f1-gender-reverse} are preserved by
+construction, and only the separations~\eqref{eq:separation} and the minimum
+origin counts~\eqref{eq:origin} need to be rechecked. Accepting sideways moves,
+those with $J_1(\pi')=J_1(\pi)$, lets the search drift across plateaus of the
+objective, which are wide because $B$ is a maximum over criteria. The pair swap
+moves a nominated pair together and is activated only for small classes
+($L\le18$ in the benchmark), where it lowers the objective; on the large
+instances it does not pay off.
+
+\begin{algorithm}[htbp]
+\caption{Deterministic heuristic}
+\label{alg:heur-det}
+\begin{algorithmic}[1]
+\Require instance; time limit $t_{\max}$; maximum number of starts $A$
+\Ensure feasible $\pi$, or a report that no feasible assignment was found
+\State $\lbB\gets\max_{k\in\Kset}\sum_{l\in\Lset_k} 2\,r_{k,l}\,(m-r_{k,l})/m$, \quad $r_{k,l}=n_{k,l}\bmod m$
+       \Comment{bound \eqref{eq:integer-balance-bounds}, in F1 units}
+\For{$a=1$ \algorithmicto\ $A$}
+  \State $\rho\gets$ student index if $a=1$; uniform permutation of $\Sset$ if $a>1$
+  \State $\pi\gets\Construct(\text{instance},\rho)$ \Comment{Algorithm~\ref{alg:construct}}
+  \LineIf{$\pi=\FAIL$}{\textbf{continue}}
+  \State \Return $\Improve(\pi,t_{\max},\lbB)$ \Comment{Algorithm~\ref{alg:improve}}
+\EndFor
+\State \Return ``no feasible assignment found''
+\end{algorithmic}
+\end{algorithm}
+
+The bound $\lbB$ of line~1 is the second inequality
+of~\eqref{eq:integer-balance-bounds} divided by $m$, so that it is expressed in
+the units of $J_1$; an assignment that covers every nominating student and
+attains $B(\pi)=\lbB$ is optimal, and this is how certified optima are
+identified. The loop of line~2 is a safeguard: with the cession of
+Algorithm~\ref{alg:construct} it runs exactly once on each of the $480$
+benchmark instances.
+
+
+% ====== BLOQUE 3: 4.2 Greedy Randomized Constructive algorithm =======
+Algorithm~\ref{alg:construct} is deterministic in one respect that the model
+does not require. Line~5 visits the classes in index order, so in every round
+the first class chooses with the whole queue in front of it and the last class
+chooses from what the others left; the class index is a label, not a priority,
+and that fixed order gives the first class a systematic advantage that
+accumulates round after round. Algorithm~\ref{alg:rconstruct} removes it by
+drawing a new class order in every round, and Algorithm~\ref{alg:heur-rand}
+turns the resulting variability into a multi-start: it builds $A$ assignments,
+keeps the one with the smallest objective, and improves that one with the whole
+time budget. The lines marked $\blacktriangleleft$ are the only ones that differ
+from the deterministic version; everything else, including the candidacy
+predicate, the lexicographic rule, the queue and the cession, is unchanged.
+
+\begin{algorithm}[htbp]
+\caption{Randomized construction. Lines marked $\blacktriangleleft$ are the only ones that differ from Algorithm~\ref{alg:construct}.}
+\label{alg:rconstruct}
+\begin{algorithmic}[1]
+\Require instance; tie-breaking order $\rho$ of $\Sset$; flag $\mathit{shuffle}$
+\Ensure complete feasible assignment $\pi$, or \FAIL
+\State $\pi(i)\gets\varnothing$ for all $i\in\Sset$
+\State $Q\gets\Sset$ sorted by $\mathrm{pop}(i)$ descending; ties: more separations first, then $\rho$
+\While{some $i\in\Sset$ has $\pi(i)=\varnothing$}
+  \State $\mathit{progress}\gets\textbf{false}$
+  \For{each class $c\in\Cset$, in index order if $\mathit{shuffle}=\textbf{false}$,
+       \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent} otherwise in a uniformly random order redrawn in this round}\Comment{one round} \chg
+    \LineIf{$|\Sset_c(\pi)|\ge U_c$}{\textbf{continue}}
+    \State $E\gets\{\,i\in Q:\Cand(i,c)\,\}$
+    \LineIf{$E=\varnothing$}{\textbf{continue}}
+    \State $i^{*}\gets\arg\max_{i\in E}\bigl(\mathrm{dem}(i,c),\ \mathrm{aff}(i,c),\ \mathrm{fit}(i,c),\ \mathrm{pop}(i)\bigr)$ lexicographically,
+    \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent} last tie-break: position in $Q$
+    \State $\pi(i^{*})\gets c$;\quad $Q\gets Q\setminus\{i^{*}\}$;\quad $\mathit{progress}\gets\textbf{true}$
+  \EndFor
+  \If{\textbf{not} $\mathit{progress}$}
+    \For{each $i\in Q$, in queue order}
+      \LineIf{a $\Cess(i)$ exists}{apply it; $Q\gets Q\setminus\{i\}$; $\mathit{progress}\gets\textbf{true}$; \textbf{break}}
+    \EndFor
+    \LineIf{\textbf{not} $\mathit{progress}$}{\Return \FAIL}
+  \EndIf
+\EndWhile
+\State \Return $\pi$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Randomized multi-start heuristic. Lines marked $\blacktriangleleft$ are the only ones that differ from Algorithm~\ref{alg:heur-det}.}
+\label{alg:heur-rand}
+\begin{algorithmic}[1]
+\Require instance; time limit $t_{\max}$; number of starts $A$
+\Ensure feasible $\pi$, or a report that no feasible assignment was found
+\State $\lbB\gets\max_{k\in\Kset}\sum_{l\in\Lset_k} 2\,r_{k,l}\,(m-r_{k,l})/m$, \quad $r_{k,l}=n_{k,l}\bmod m$
+\State $\pi^{*}\gets\varnothing$;\quad $J^{*}\gets\infty$ \chg
+\For{$a=1$ \algorithmicto\ $A$}
+  \State $\rho\gets$ student index if $a=1$; uniform permutation of $\Sset$ if $a>1$
+  \State $\pi\gets\RConstruct(\text{instance},\rho,\ \mathit{shuffle}=[\,a>1\,])$
+         \Comment{Algorithm~\ref{alg:rconstruct}} \chg
+  \LineIf{$\pi=\FAIL$}{\textbf{continue}}
+  \LineIf{$J_1(\pi)<J^{*}$}{$\pi^{*}\gets\pi$;\quad $J^{*}\gets J_1(\pi)$}\Comment{keeps the best start} \chg
+\EndFor
+\LineIf{$\pi^{*}=\varnothing$}{\Return ``no feasible assignment found''} \chg
+\State \Return $\Improve(\pi^{*},t_{\max},\lbB)$ \Comment{whole budget, a single call} \chg
+\end{algorithmic}
+\end{algorithm}
+
+Three design decisions in Algorithm~\ref{alg:heur-rand} are deliberate. The
+first start reproduces Algorithm~\ref{alg:construct} exactly, so the randomized
+heuristic cannot return a starting point worse than that of the deterministic
+one. The time budget of the improvement is not split among the starts: dividing
+it into several shorter runs is consistently worse than a single long run,
+because the sideways moves that allow the search to leave a local optimum need
+long runs to accumulate. And the start that is kept is chosen by objective
+value, not by a structural indicator such as the number of cessions used.
+
+It is worth distinguishing the randomization of the class order from the
+randomization of the student choice in line~9. Replacing the lexicographic
+$\arg\max$ with a uniform draw among the best few candidates, the restricted
+candidate list characteristic of GRASP, degrades the construction: with a list
+of three candidates, the mean objective after construction rises from $25.75$ to
+$30.39$, and recovering the deterministic value takes five starts. Shuffling the
+class order, by contrast, leaves the priority rule intact and improves on the
+deterministic construction from the second start onwards.
+
+\begin{table}[htbp]
+\centering\small
+\caption{What the randomized heuristic changes with respect to the deterministic one.}\label{tab:changes}
+\begin{tabular}{@{}p{0.30\linewidth}p{0.30\linewidth}p{0.32\linewidth}@{}}
+\toprule
+Component & Deterministic & Randomized \\
+\midrule
+Class order within a round
+  & index order, fixed
+  & uniformly random, redrawn in every round \\[3pt]
+Priority queue $Q$
+  & popularity, separations, then $\rho$
+  & unchanged \\[3pt]
+Student choice (line~9)
+  & lexicographic $\arg\max$
+  & unchanged \\[3pt]
+Predicate $\Cand$
+  & (a)--(e)
+  & unchanged \\[3pt]
+Cession on a blocked round
+  & the one with the smallest partial objective
+  & unchanged \\[3pt]
+Starts
+  & the first feasible construction is improved
+  & $A$ constructions, the best one is improved \\[3pt]
+Improvement budget
+  & $t_{\max}$ on the first feasible start
+  & $t_{\max}$ on the selected start \\[3pt]
+First start
+  & ---
+  & identical to the deterministic construction \\[3pt]
+Improvement (Algorithm~\ref{alg:improve})
+  & ---
+  & unchanged \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% =====================================================================
+%  NOTAS (no estan en Overleaf)
+%
+%  A. ADAPTACIONES AL BORRADOR ACTUAL (solo notacion y referencias;
+%     ningun paso de ningun algoritmo cambio; lineas: 15, 17, 7, 15, 9)
+%   - Conjuntos con las macros del manuscrito: \Sset, \Cset, \Pset,
+%     \Dset, \Oset, \Kset, \Lset.
+%   - "course" -> "class" (el manuscrito dice target classes).
+%   - Etiquetas reales: eq:capacity, eq:separation, eq:gender,
+%     eq:f1-gender-reverse, eq:origin, eq:canonical-balance,
+%     eq:integer-balance-bounds, sec:f2, sec:complexity,
+%     subsec:benchmark-protocol.
+%   - Fila de prioridad F -> Q (F choca con F_k, F1 y F2).
+%   - Candidatos K -> E (K es el conjunto de criterios).
+%   - Par del intercambio k,l -> i',j' y cursos a,b -> c,c'.
+%   - r_o -> u_o (r_{k,l} ya es el resto de la cota) y u -> h en dem/pop.
+%   - z* -> J* (z_i es la variable de cobertura del modelo).
+%   - Sin kappa: el manuscrito usa kappa = lambda_0 (n - p).
+%   - "tamano de curso L" -> "class size n/m" (L <= 18 en el benchmark).
+%   - Se agrego una frase que define pi y J_1(pi), porque la subseccion
+%     "Solution representation" quedo mas abajo, en el texto antiguo.
+%   - Tabla con booktabs, como las demas del manuscrito.
+%
+%  B. ESTADO DE LAS CIFRAS (actualizado 27-nov, noche)
+%   B1. RESUELTO. "1.12 times per run" = 538 cesiones / 480 = 1,1208.
+%       Es el conteo del codigo del experimento del 26-nov y de la
+%       reimplementacion ref/h.py (324 instancias con bloqueo). El codigo
+%       de noviembre del equipo daba 535 cesiones en 323 instancias: son
+%       dos implementaciones distintas y falta cotejarlas por traza.
+%   B2. RESUELTO con ref/h.py sobre las 480 instancias del repo:
+%       D 25,754; K3 una corrida 30,36 (dato real del 26-nov: 30,387);
+%       K3 mejor de 4 = 25,99 y mejor de 5 = 25,36 ("five starts");
+%       D + 1 construccion con cursos barajados = 23,27 ("from the
+%       second start onwards").
+%   B3. Algoritmo 2, linea 3: compara la cobertura con n; en general
+%       deberia ser p (estudiantes que nominan). En el benchmark p = n.
+%   B4. La Tabla "Greedy Constructive heuristic performance by instance
+%       family" que ya esta en el borrador tiene tiempos de hasta
+%       410,594 s: es el Excel de octubre (forzado + reparacion), no la
+%       version con cesion que describe este pseudocodigo (maximo 5,2 s).
+%   B5. El Algoritmo 2 ya es una busqueda local; el profesor reservo la
+%       busqueda local para la fase siguiente (4.3 GRASP).
+% =====================================================================
