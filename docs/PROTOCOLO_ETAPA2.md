@@ -32,3 +32,11 @@ Si gana con presupuesto por intentos pero no con tiempo igualado, la conclusión
 
 ## Validación fuera de muestra (después, con la configuración congelada)
 480 instancias nuevas del mismo generador con semillas nuevas. Es validación fuera de muestra, no validación en colegios reales.
+
+## Enmienda 1 (registrada el 28-11-2026 a las 12:30, sin haber abierto ningún resultado de la etapa 2)
+El script de la campaña (`experimentos/aleatoriedad/campana_noche_20261128/bloque_leftraru.sh`) se entregó el 28-11 a las 00:58.
+
+- **Validación adelantada.** Las 480 instancias nuevas (mismo generador, réplicas 10 a 19) se corren en la misma campaña con la configuración ya especificada (cursos barajados, A ∈ {1, 2, 4, 6, 10, 20, 50, 100}, 5 s de CPU y 250.000 intentos). Sus resultados (`val_cpu`, `val_grilla`) no se abren hasta congelar A con el conjunto de calibración.
+- **Filas esperadas.** `etapa2_cpu`, `etapa2_grilla`, `val_cpu` y `val_grilla`: 19.200 cada una. `etapa2_otros`: 52.800. `etapa2_presup_50k`, `etapa2_presup_1M` y `etapa2_cpu_15s`: 7.200 cada una. `etapa1_8metodos`: 336.480.
+- **Operación.** Arreglos de 5 instancias por tarea (2 en `etapa2_otros`), nodo `mn004` excluido, cierre por experimento que repara las instancias incompletas y consolida aunque alguna tarea falle. El empaquetado verifica filas, instancias y duplicados, conserva el registro de nodo de cada corrida y guarda SHA-256 de los originales.
+- **f1 y T por separado.** Se reportan para todos los A. En la construcción (grilla del 27-11), el mejor de 100 con cursos barajados baja f1 de 3,37 a 2,10 y T de 22,38 a 14,55: el 86 % de la ganancia está en T, que es lo que la mejora por intercambios también corrige.
