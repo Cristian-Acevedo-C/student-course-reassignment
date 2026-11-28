@@ -48,3 +48,10 @@ Análisis: `resultados_aleatoriedad/20261128_campana_noche/analisis/protocolo.py
 - Con 5 s de CPU, A = 2, 4 y 6 mejoran poco pero de forma significativa (−0,06 a −0,07; Holm p = 0,033); A ≥ 20 empeora porque la construcción le quita tiempo a la mejora. Con 250.000 intentos todos los A mejoran (hasta −0,19 con A = 100). Ningún A cumple los cuatro criterios en ningún presupuesto: todos fallan el criterio 2.
 - **Configuración congelada: A = 1 (constructivo determinista + mejora).** No se adopta el multi-arranque de construcción.
 - **Validación pre-especificada:** (i) principal: A = 10 vs A = 1 con 5 s de CPU (regla 7 del script); (ii) secundaria y exploratoria: A = 4, el mejor A con 5 s en la calibración, vs A = 1, con 5 s y con 250.000 intentos. Se reporta tal como salga.
+
+## Resultado de la validación (abierta después del commit `ec5bb72`)
+- **Principal (A = 10 vs A = 1, 5 s de CPU):** −0,005 (IC 95 % −0,059 a +0,047), p = 0,91. Confirma que no hay ventaja a igual tiempo.
+- **Secundario (A = 4 vs A = 1, 5 s de CPU):** −0,024 (IC −0,069 a +0,020), p = 0,43. La ganancia chica de la calibración no se repite.
+- **Con 250.000 intentos:** A = 10 −0,076 (p = 0,003) y A = 4 −0,053 (p = 0,013), con la FO más baja en los cuatro valores de L. Se repite la ventaja con intentos iguales, que viene de gastar más tiempo en construir.
+- **Criterio 2:** con 5 semillas, solo el ruido de la semilla de mejora produce unas 17 instancias que "empeoran más de 1" (percentiles 5 y 95: 11 y 23); se observaron 18. El criterio no discrimina y la decisión se apoya en los criterios 1 y 4.
+- Resultados y análisis: `resultados_aleatoriedad/20261128_campana_noche/`.
