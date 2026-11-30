@@ -36,3 +36,9 @@ Análisis: `experimentos/aleatoriedad/analisis_reinicios.py`, fijado en el commi
 - Con W = 1.000.000 los reinicios sí mejoran: R = 2 −0,156, R = 5 −0,175, R = 10 −0,107 (Holm p < 0,001 en los tres). Solo R = 2 baja la FO en los cuatro valores de L. En P = 3 la FO baja de 9,10 a 8,66 (R = 2) y 8,61 (R = 5).
 - **Configuración congelada: R = 1 con W = 250.000 (no se adoptan reinicios a ese presupuesto).**
 - **Validación pre-especificada:** (i) principal: R = 5 vs R = 1 con W = 250.000; (ii) secundaria y exploratoria: R = 2 vs R = 1 con W = 1.000.000, la única combinación que cumplió los cuatro criterios en calibración. Se reporta tal como salga.
+
+## Resultado de la validación (abierta después del commit `a3a59ff`)
+- **Principal (R = 5 vs R = 1, W = 250.000):** la FO sube 0,123 (IC 95 % +0,089 a +0,157; p < 0,001). Confirma que a ese presupuesto los reinicios empeoran.
+- **Secundario (R = 2 vs R = 1, W = 1.000.000):** −0,145 (IC −0,171 a −0,120; p < 0,001), con FO más baja en los cuatro valores de L y en P = 3 (9,00 → 8,60). Se repite lo de la calibración.
+- Control: R = 1 con 250.000 reproduce las 2.400 corridas de A = 1 de `val_grilla`.
+- Resultados: `resultados_aleatoriedad/20261130_reinicios_mejora/`.
